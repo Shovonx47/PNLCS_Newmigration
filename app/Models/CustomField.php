@@ -95,10 +95,10 @@ class CustomField extends Model {
         return $value?->value;
     }
 
-    /** Select/checkbox options split on newlines. */
+    /** Select/checkbox options split on newlines or WHMCS-style commas. */
     public function options(): array
     {
-        return array_values(array_filter(array_map("trim", preg_split('/\r?\n/', (string) $this->field_options))));
+        return array_values(array_filter(array_map('trim', preg_split('/\r?\n|,/', (string) $this->field_options))));
     }
 
     /**

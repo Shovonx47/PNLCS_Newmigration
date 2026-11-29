@@ -89,6 +89,12 @@ class Client extends Model
         'auto_charge',
         'credit',
         'tax_exempt',
+        'late_fee_overide',
+        'overdue_notices_overide',
+        'separate_invoices',
+        'email_preferences',
+        'allow_sso',
+        'billing_contact_id',
         // Read by auto-suspend; set on the admin's client form.
         'override_auto_suspend',
         'language',
@@ -105,6 +111,10 @@ class Client extends Model
             'tax_exempt' => 'boolean',
             'auto_charge' => 'boolean',
             'late_fee_overide' => 'boolean',
+            'overdue_notices_overide' => 'boolean',
+            'separate_invoices' => 'boolean',
+            'email_preferences' => 'array',
+            'allow_sso' => 'boolean',
             'override_auto_suspend' => 'boolean',
         ];
     }
@@ -232,6 +242,90 @@ class Client extends Model
         $prefix = $this->phone_prefix ?: \App\Support\Countries::phonePrefix($this->country);
 
         return $prefix ? trim($prefix.' '.$this->phone_number) : $this->phone_number;
+    }
+
+    /** Phone formatted cleanly in WHMCS summary style (+880.1734544744). */
+    public function whmcsPhone(): ?string
+    {
+        $raw = trim((string) $this->phone_number);
+        if ($raw === '') {
+            return null;
+        }
+
+        [$prefix, $local] = $this->splitPhoneParts();
+        $localClean = preg_replace('/[^\d-]+/', '', ltrim($local, '. '));
+
+        return $prefix ? $prefix.'.'.$localClean : $raw;
+    }
+
+    /** Split prefix (+880) and local subscriber digits without duplicating country code. */
+    public function splitPhoneParts(): array
+    {
+        $raw = trim((string) $this->phone_number);
+        $prefix = trim((string) ($this->phone_prefix ?: (\App\Support\Countries::phonePrefix($this->country) ?? '')));
+
+        if ($prefix !== '') {
+            $digitsPrefix = ltrim($prefix, '+');
+            $rawNormalized = ltrim($raw);
+            if (str_starts_with($rawNormalized, $prefix)) {
+                $local = ltrim(substr($rawNormalized, strlen($prefix)), '. ');
+
+                return [$prefix, $local];
+            }
+            if ($digitsPrefix !== '' && str_starts_with($rawNormalized, $digitsPrefix.'.')) {
+                $local = ltrim(substr($rawNormalized, strlen($digitsPrefix) + 1), '. ');
+
+                return [$prefix, $local];
+            }
+            if ($digitsPrefix !== '' && strlen($rawNormalized) > strlen($digitsPrefix) + 4 && str_starts_with($rawNormalized, $digitsPrefix)) {
+                $local = ltrim(substr($rawNormalized, strlen($digitsPrefix)), '. ');
+
+                return [$prefix, $local];
+            }
+        }
+
+        return [$prefix, $raw];
+    }
+
+    /** Check whether a given WHMCS notification email type is enabled for this client. */
+    public function wantsEmailType(string $type): bool
+    {
+        $prefs = $this->email_preferences;
+        if (! is_array($prefs) || $prefs === []) {
+            return true;
+        }
+
+        return (bool) ($prefs[$type] ?? true);
+    }
+
+    public function files(): HasMany
+    {
+        return $this->hasMany(ClientFile::class);
+    }
+
+    public function quotes(): HasMany
+    {
+        return $this->hasMany(Quote::class);
+    }
+
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class);
+    }
+
+    public function billableItems(): HasMany
+    {
+        return $this->hasMany(BillableItem::class);
+    }
+
+    public function emails(): HasMany
+    {
+        return $this->hasMany(Email::class);
+    }
+
+    public function affiliate(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Affiliate::class);
     }
 
     public function users(): BelongsToMany

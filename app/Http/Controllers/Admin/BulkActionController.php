@@ -26,9 +26,14 @@ class BulkActionController extends Controller
         // domain extension); the matches arrive ticked in the list, where they
         // can still be changed before sending.
         $filters = $request->only(['product_ids', 'server_ids', 'service_status', 'group_id', 'client_status', 'tld']);
-        $matched = \App\Services\ClientAudience::hasFilters($filters)
-            ? app(\App\Services\ClientAudience::class)->matching($filters)
-            : null;
+        $directIds = array_values(array_filter(array_map('intval', (array) $request->input('client_ids', $request->input('selectedclients', [])))));
+        if ($directIds !== []) {
+            $matched = $directIds;
+        } else {
+            $matched = \App\Services\ClientAudience::hasFilters($filters)
+                ? app(\App\Services\ClientAudience::class)->matching($filters)
+                : null;
+        }
 
         return view('admin.bulk.mass-email', [
             'clients' => $clients,

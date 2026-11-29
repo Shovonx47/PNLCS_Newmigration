@@ -967,16 +967,20 @@
         || $segment === 'ssl-orders'
         || $segment === 'affiliates'
     )
-        {{-- The customer list opens under Products/Services, as it does in WHMCS. --}}
-        @if($routeName !== 'admin.clients.billing')
-        <div class="sidebar-header"><i class="fas fa-user"></i> {{ 'Clients' }}</div>
+        @php
+            $isCleanClientRoute = in_array($routeName, ['admin.clients.index', 'admin.clients.show', 'admin.clients.edit'], true);
+        @endphp
+        <div class="sidebar-header"><i class="fas fa-users"></i> {{ 'Clients' }}</div>
         <ul class="menu">
             <li><a href="{{ route('admin.clients.index') }}" @if($routeName === 'admin.clients.index') class="active" @endif>{{ 'View/Search Clients' }}</a></li>
+            @unless($isCleanClientRoute)
             <li><a href="{{ route('admin.clients.billing') }}" @if($routeName === 'admin.clients.billing') class="active" @endif>{{ 'Manage Users / Billing Identity' }}</a></li>
+            @endunless
             <li><a href="{{ route('admin.clients.create') }}" @if($routeName === 'admin.clients.create') class="active" @endif>{{ 'Add New Client' }}</a></li>
+            @unless($isCleanClientRoute)
             <li><a href="{{ route('admin.bulk.mass-email') }}">{{ 'Mass Mail Tool' }}</a></li>
+            @endunless
         </ul>
-        @endif
 
         <div class="sidebar-header"><i class="fas fa-cube"></i> {{ 'Products/Services' }}</div>
         <ul class="menu">
@@ -987,16 +991,18 @@
             <li><a href="{{ route('admin.services.index', ['type' => 'other']) }}" @if($routeName === 'admin.services.index' && request('type') === 'other') class="active" @endif>{{ '- Other Services' }}</a></li>
             <li><a href="{{ route('admin.services.addons') }}" @if($routeName === 'admin.services.addons') class="active" @endif>{{ 'Service Addons' }}</a></li>
             <li><a href="{{ route('admin.domains.index') }}" @if(str_starts_with($routeName, 'admin.domains.')) class="active" @endif>{{ 'Domain Registrations' }}</a></li>
+            @unless($isCleanClientRoute)
             <li><a href="{{ route('admin.ssl.index') }}" @if(str_starts_with($routeName, 'admin.ssl.')) class="active" @endif>{{ 'SSL Certificates' }}</a></li>
+            @endunless
             <li><a href="{{ route('admin.cancellation-requests.index') }}" @if(str_starts_with($routeName, 'admin.cancellation-requests.')) class="active" @endif>{{ 'Cancellation Requests' }}</a></li>
         </ul>
 
-        <div class="sidebar-header"><i class="fas fa-users"></i> {{ 'Affiliates' }}</div>
+        <div class="sidebar-header"><i class="fas fa-retweet"></i> {{ 'Affiliates' }}</div>
         <ul class="menu">
             <li><a href="{{ route('admin.affiliates.index') }}" @if(str_starts_with($routeName, 'admin.affiliates.')) class="active" @endif>{{ 'Manage Affiliates' }}</a></li>
         </ul>
 
-        @unless(in_array($routeName, ['admin.clients.billing', 'admin.domains.index'], true))
+        @unless($isCleanClientRoute || $routeName === 'admin.domains.index')
         <div class="sidebar-header"><i class="fas fa-cubes"></i> {{ 'Utilities & Quick Links' }}</div>
         <ul class="menu">
             <li><a href="{{ route('admin.whois.index') }}">{{ 'WHOIS Lookup' }}</a></li>

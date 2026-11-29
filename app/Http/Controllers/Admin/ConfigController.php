@@ -35,6 +35,7 @@ use App\Models\Download;
 use App\Models\DownloadCategory;
 use App\Models\EmailTemplate;
 use App\Models\GatewaySettings;
+use App\Models\Invoice;
 use App\Models\KbArticle;
 use App\Models\KbCategory;
 use App\Models\Language;
@@ -62,6 +63,7 @@ use App\Models\TicketStatus;
 use App\Models\TodoItem;
 use App\Models\Transaction;
 use App\Rules\EmailList;
+use App\Services\ClientService;
 use App\Services\Module\ModuleRegistry;
 use App\Services\NotificationService;
 use App\Services\ServerAccountSync;
@@ -1646,11 +1648,23 @@ class ConfigController extends Controller
             'gateway' => 'nullable|string|max:100',
             'description' => 'required|string|max:255',
             'transaction_id' => 'nullable|string|max:255',
-            'invoice_id' => 'nullable|integer|exists:invoices,id',
+            'invoice_id' => 'nullable|string|max:50',
             'amount_in' => 'nullable|numeric|min:0',
             'fees' => 'nullable|numeric|min:0',
             'amount_out' => 'nullable|numeric|min:0',
+            'add_to_credit' => 'nullable|boolean',
         ]);
+
+        // The client's Add New Transaction screen takes the invoice number, not
+        // its id; accept either so a number typed from the invoice list works.
+        $invoiceId = null;
+        if (trim((string) ($validated['invoice_id'] ?? '')) !== '') {
+            $raw = trim((string) $validated['invoice_id']);
+            $invoice = ctype_digit($raw)
+                ? Invoice::find((int) $raw)
+                : Invoice::where('invoice_num', $raw)->first();
+            $invoiceId = $invoice?->id;
+        }
 
         $tx = Transaction::create([
             'client_id' => $validated['client_id'] ?? null,
@@ -1658,11 +1672,17 @@ class ConfigController extends Controller
             'gateway' => $validated['gateway'] ?? null,
             'description' => $validated['description'],
             'transaction_id' => $validated['transaction_id'] ?? null,
-            'invoice_id' => $validated['invoice_id'] ?? null,
+            'invoice_id' => $invoiceId,
             'amount_in' => (float) ($validated['amount_in'] ?? 0),
             'fees' => (float) ($validated['fees'] ?? 0),
             'amount_out' => (float) ($validated['amount_out'] ?? 0),
         ]);
+
+        // "Add to Client's Credit Balance": the money received stays on the
+        // account and is spent by the next invoice.
+        if ($request->boolean('add_to_credit') && $tx->client_id && (float) $tx->amount_in > 0) {
+            app(ClientService::class)->addCredit($tx->client, (float) $tx->amount_in);
+        }
 
         ActivityLog::log(
             "Added transaction #{$tx->id}: {$tx->description}",
@@ -1670,6 +1690,13 @@ class ConfigController extends Controller
             $tx->client_id,
             $tx->invoice_id
         );
+
+        // The client profile opens this form in a modal; send the operator back
+        // to the tab they were on rather than the global transaction list.
+        $returnTo = (string) $request->input('return_to');
+        if ($returnTo !== '' && str_starts_with($returnTo, '/admin/clients/')) {
+            return redirect()->to($returnTo)->with('success', __('admin.messages.transaction_added'));
+        }
 
         return redirect()->route('admin.config.transactions')->with('success', __('admin.messages.transaction_added'));
     }

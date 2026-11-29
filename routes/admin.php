@@ -83,17 +83,43 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
     Route::middleware('admin.permission:view_clients')->group(function () {
         Route::get('clients/{client}', [ClientController::class, 'show'])->name('clients.show');
         Route::post('clients/{client}/personal-data', [ClientController::class, 'exportPersonalData'])->name('clients.personal-data');
+        Route::get('clients/{client}/files/{file}', [ClientController::class, 'downloadFile'])->name('clients.files.download');
     });
 
     // Money on the client's balance: with the invoices, not the profile.
     Route::middleware('admin.permission:manage_invoices')->group(function () {
         Route::get('clients/{client}/credit', [ClientCreditController::class, 'index'])->name('clients.credit');
         Route::post('clients/{client}/credit', [ClientCreditController::class, 'store'])->name('clients.credit.store');
+        Route::post('clients/{client}/add-funds-invoice', [ClientController::class, 'createAddFundsInvoice'])->name('clients.add-funds-invoice');
+        Route::post('clients/{client}/generate-due-invoices', [ClientController::class, 'generateDueInvoices'])->name('clients.generate-due-invoices');
     });
     Route::middleware('admin.permission:edit_clients')->group(function () {
         Route::get('clients/{client}/edit', [ClientController::class, 'edit'])->name('clients.edit');
         Route::put('clients/{client}', [ClientController::class, 'update'])->name('clients.update');
         Route::patch('clients/{client}', [ClientController::class, 'update']);
+        Route::post('clients/{client}/toggle-flag', [ClientController::class, 'toggleFlag'])->name('clients.toggle-flag');
+        Route::post('clients/{client}/admin-notes', [ClientController::class, 'saveAdminNotes'])->name('clients.admin-notes');
+        Route::post('clients/{client}/files', [ClientController::class, 'uploadFile'])->name('clients.files.store');
+        Route::delete('clients/{client}/files/{file}', [ClientController::class, 'deleteFile'])->name('clients.files.destroy');
+        Route::post('clients/{client}/send-email', [ClientController::class, 'sendEmail'])->name('clients.send-email');
+        Route::post('clients/{client}/activate-affiliate', [ClientController::class, 'activateAffiliate'])->name('clients.activate-affiliate');
+        Route::post('clients/{client}/close', [ClientController::class, 'closeAccount'])->name('clients.close');
+        Route::post('clients/{client}/merge', [ClientController::class, 'mergeClient'])->name('clients.merge');
+        Route::post('clients/{client}/contacts', [ClientController::class, 'storeContact'])->name('clients.contacts.store');
+        Route::put('clients/{client}/contacts/{contact}', [ClientController::class, 'updateContact'])->name('clients.contacts.update');
+        Route::delete('clients/{client}/contacts/{contact}', [ClientController::class, 'destroyContact'])->name('clients.contacts.destroy');
+        // Client profile "Users" tab: associate an existing login, detach one,
+        // or hand the customer a way back into their account.
+        Route::post('clients/{client}/users', [ClientController::class, 'associateUser'])->name('clients.users.store');
+        Route::delete('clients/{client}/users/{user}', [ClientController::class, 'detachUser'])->name('clients.users.destroy');
+        Route::post('clients/{client}/users/{user}/password', [ClientController::class, 'setUserPassword'])->name('clients.users.password');
+        Route::post('clients/{client}/users/{user}/reset-password', [ClientController::class, 'sendUserPasswordReset'])->name('clients.users.reset-password');
+        // Client profile "Billable Items" tab.
+        Route::post('clients/{client}/billable-items', [ClientController::class, 'storeBillableItems'])->name('clients.billable-items.store');
+        Route::post('clients/{client}/billable-items/time', [ClientController::class, 'storeTimeBillingEntries'])->name('clients.billable-items.time');
+        Route::post('clients/{client}/billable-items/invoice', [ClientController::class, 'invoiceBillableItems'])->name('clients.billable-items.invoice');
+        Route::post('clients/{client}/billable-items/delete', [ClientController::class, 'deleteBillableItems'])->name('clients.billable-items.destroy');
+        Route::post('clients/{client}/bulk-action', [ClientController::class, 'summaryBulkAction'])->name('clients.bulk-action');
         Route::post('clients/{client}/notes', [ClientController::class, 'storeNote'])->name('clients.notes.store');
         Route::post('clients/{client}/notes/{note}', [ClientController::class, 'updateNote'])->name('clients.notes.update');
         Route::delete('clients/{client}/notes/{note}', [ClientController::class, 'destroyNote'])->name('clients.notes.destroy');
@@ -192,9 +218,11 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
     Route::middleware('admin.permission:create_invoices')->group(function () {
         Route::get('invoices/create', [InvoiceController::class, 'create'])->name('invoices.create');
         Route::post('invoices', [InvoiceController::class, 'store'])->name('invoices.store');
+        Route::post('invoices/draft', [InvoiceController::class, 'storeDraft'])->name('invoices.draft');
     });
     Route::middleware('admin.permission:view_invoices')->group(function () {
         Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
+        Route::get('invoices/{invoice}/edit', [InvoiceController::class, 'edit'])->name('invoices.edit');
         Route::get('invoices/{invoice}/view', [InvoiceController::class, 'preview'])->name('invoices.view');
         Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'downloadPdf'])->name('invoices.pdf');
     });
@@ -206,6 +234,10 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
         // gateway lets automatic collection have this invoice back.
         Route::post('invoices/{invoice}/charge-now', [InvoiceController::class, 'chargeNow'])->name('invoices.charge-now');
         Route::post('invoices/{invoice}/charge-review/release', [InvoiceController::class, 'releaseChargeReview'])->name('invoices.charge-review.release');
+        Route::post('invoices/{invoice}/publish', [InvoiceController::class, 'publishDraft'])->name('invoices.publish');
+        Route::post('invoices/{invoice}/mark-unpaid', [InvoiceController::class, 'markUnpaid'])->name('invoices.mark-unpaid');
+        Route::post('invoices/{invoice}/items/save', [InvoiceController::class, 'saveItems'])->name('invoices.items.save');
+        Route::put('invoices/{invoice}', [InvoiceController::class, 'update'])->name('invoices.update');
         Route::post('invoices/{invoice}/cancel', [InvoiceController::class, 'cancel'])->name('invoices.cancel');
         Route::post('invoices/{invoice}/refund', [InvoiceController::class, 'refund'])->name('invoices.refund');
         Route::post('invoices/{invoice}/send', [InvoiceController::class, 'sendInvoice'])->name('invoices.send');

@@ -770,6 +770,193 @@ class InvoiceController extends Controller
     /**
      * Store a new invoice created from the admin form.
      */
+    /**
+     * The WHMCS-style invoice editor: a draft raised from the client profile
+     * lands here (invoices.php?action=edit&id=...).
+     */
+    public function edit(Invoice $invoice): View
+    {
+        $invoice->load('client', 'items', 'transactions');
+
+        $taxRules = $invoice->client
+            ? $this->invoiceService->taxRatesFor($invoice->client)
+                ->map(fn (TaxRule $r) => ['id' => $r->id, 'name' => $r->name, 'rate' => (float) $r->tax_rate])
+                ->values()
+            : collect();
+
+        return view('admin.invoices.edit', [
+            'invoice' => $invoice,
+            'client' => $invoice->client,
+            'items' => $invoice->items->sortBy('id')->values(),
+            'transactions' => $invoice->transactions()->orderByDesc('date')->get(),
+            'history' => ActivityLog::where('invoice_id', $invoice->id)->orderByDesc('id')->limit(50)->get(),
+            'gateways' => app(ModuleRegistry::class)->usableGateways(),
+            'taxRules' => $taxRules,
+        ]);
+    }
+
+    /**
+     * "Create Invoice" on the client profile: start an empty draft and open the
+     * editor, exactly as WHMCS does before any line exists.
+     */
+    public function storeDraft(Request $request): RedirectResponse
+    {
+        $validated = $request->validate(['client_id' => ['required', 'exists:clients,id']]);
+        $client = Client::findOrFail($validated['client_id']);
+
+        $invoice = $this->invoiceService->createInvoice($client, [], [
+            'status' => InvoiceStatus::Draft->value,
+        ]);
+
+        ActivityLog::log(
+            "Draft invoice #{$invoice->invoice_num} created",
+            $this->adminName(),
+            $client->id,
+            $invoice->id
+        );
+
+        return redirect()->route('admin.invoices.edit', $invoice)
+            ->with('success', __('admin.messages.invoice_created', ['num' => $invoice->invoice_num]));
+    }
+
+    /**
+     * Publish a draft (optionally mailing it) - the editor's Publish buttons.
+     */
+    public function publishDraft(Request $request, Invoice $invoice): RedirectResponse
+    {
+        $this->invoiceService->publishDraft($invoice);
+
+        if ($request->boolean('send_email') && $invoice->client?->billingEmail()) {
+            Mail::to($invoice->client->billingEmail())->queue(new InvoiceCreatedMail($invoice->fresh()));
+        }
+
+        ActivityLog::log(
+            "Invoice #{$invoice->invoice_num} published",
+            $this->adminName(),
+            $invoice->client_id,
+            $invoice->id
+        );
+
+        return back()->with('success', __('admin.invoices.invoice_published'));
+    }
+
+    /**
+     * Save every line on the editor in one request: new rows are created, known
+     * rows updated, and rows removed in the browser are deleted.
+     */
+    public function saveItems(Request $request, Invoice $invoice): RedirectResponse
+    {
+        if ($this->itemsLocked($invoice)) {
+            return back()->with('error', __('admin.invoices.items_locked'));
+        }
+
+        $validated = $request->validate([
+            'items' => ['present', 'array'],
+            'items.*.id' => ['nullable', 'integer'],
+            'items.*.description' => ['nullable', 'string', 'max:1000'],
+            'items.*.amount' => ['nullable', 'numeric', 'min:0'],
+            'items.*.taxed' => ['nullable', 'boolean'],
+        ]);
+
+        $client = $invoice->client;
+        $defaultRate = (float) ($invoice->tax_rate ?: ($client?->billing_tax_rate ?? 0));
+        $taxLabel = $invoice->tax_label ?? $client?->billing_tax_label;
+        $keep = [];
+
+        foreach ($validated['items'] as $row) {
+            $description = trim((string) ($row['description'] ?? ''));
+            $amount = (float) ($row['amount'] ?? 0);
+
+            if ($description === '' && $amount === 0.0) {
+                continue;
+            }
+
+            $taxed = (bool) ($row['taxed'] ?? false);
+            $data = [
+                'description' => $description,
+                'qty' => 1,
+                'amount' => $amount,
+                'taxed' => $taxed,
+                'tax_rate' => $taxed ? $defaultRate : 0,
+                'tax_label' => $taxed ? $taxLabel : null,
+            ];
+
+            $id = (int) ($row['id'] ?? 0);
+            $item = $id > 0 ? $invoice->items()->whereKey($id)->first() : null;
+
+            if ($item) {
+                $item->update($data);
+                $keep[] = $item->id;
+            } else {
+                $created = $invoice->items()->create($data + [
+                    'invoice_id' => $invoice->id,
+                    'client_id' => $invoice->client_id,
+                    'type' => 'Other',
+                ]);
+                $keep[] = $created->id;
+            }
+        }
+
+        $invoice->items()->whereNotIn('id', $keep ?: [0])->delete();
+        $this->invoiceService->recalculateTotals($invoice->fresh());
+
+        ActivityLog::log(
+            "Invoice #{$invoice->invoice_num} line items updated",
+            $this->adminName(),
+            $invoice->client_id,
+            $invoice->id
+        );
+
+        return back()->with('success', __('admin.invoices.items_saved'));
+    }
+
+    /**
+     * Options / Notes tabs: invoice date, due date, payment method, status and
+     * the notes that print on the document.
+     */
+    public function update(Request $request, Invoice $invoice): RedirectResponse
+    {
+        $validated = $request->validate([
+            'date' => ['nullable', 'date'],
+            'due_date' => ['nullable', 'date'],
+            'payment_method' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:draft,unpaid,cancelled,paid,refunded'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $invoice->update(array_filter($validated, fn ($v) => $v !== null));
+
+        ActivityLog::log(
+            "Invoice #{$invoice->invoice_num} updated",
+            $this->adminName(),
+            $invoice->client_id,
+            $invoice->id
+        );
+
+        return back()->with('success', __('admin.invoices.invoice_updated'));
+    }
+
+    /**
+     * Editor's "Mark Unpaid": the payment recorded against this invoice is
+     * reversed from its status, leaving the document open again.
+     */
+    public function markUnpaid(Invoice $invoice): RedirectResponse
+    {
+        $invoice->update([
+            'status' => InvoiceStatus::Unpaid->value,
+            'date_paid' => null,
+        ]);
+
+        ActivityLog::log(
+            "Invoice #{$invoice->invoice_num} marked unpaid",
+            $this->adminName(),
+            $invoice->client_id,
+            $invoice->id
+        );
+
+        return back()->with('success', __('admin.invoices.invoice_marked_unpaid'));
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([

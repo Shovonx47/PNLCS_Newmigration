@@ -16,6 +16,30 @@
 <div class="{{ $service->client ? 'tab-content client-tabs' : '' }}">
 <div class="{{ $service->client ? 'tab-pane active' : '' }}">
 
+@if($service->client)
+@php
+    $clientServices = $service->client->services()->with('product:id,name')->orderBy('id', 'desc')->get();
+@endphp
+<div class="context-btn-container" style="justify-content:space-between;gap:8px;">
+    <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+        <select class="form-control select-inline" style="width:420px;max-width:100%;" aria-label="{{ __('admin.clients.tab_services') }}"
+                onchange="if(this.value){window.location=this.value;}">
+            @foreach($clientServices as $cs)
+            <option value="{{ route('admin.services.show', $cs) }}" @selected($cs->id === $service->id)>{{ $cs->product?->name ?? ('Service #'.$cs->id) }}{{ $cs->domain ? ' - ' . $cs->domain : '' }}</option>
+            @endforeach
+        </select>
+        <button type="button" class="btn btn-default btn-sm" onclick="var s=this.previousElementSibling;if(s.value){window.location=s.value;}">{{ __('admin.clients.go') }}</button>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <form method="POST" action="{{ route('admin.clients.impersonate', $service->client) }}" style="margin:0;">
+            @csrf
+            <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-sign-in-alt" aria-hidden="true"></i> Login as Customer (SSO)</button>
+        </form>
+        <a href="{{ route('admin.services.addons') }}" class="btn btn-default btn-sm"><i class="fas fa-plus" aria-hidden="true"></i> New Addon</a>
+    </div>
+</div>
+@endif
+
 @if($decision = session('server_decision'))
 @php
     $decisionStatus = (string) ($decision['status'] ?? '');
@@ -70,6 +94,12 @@
             </td>
             <td width="20%" class="fieldlabel">{{ __('admin.services.registered') }}</td>
             <td width="30%" class="fieldarea">{{ $service->registration_date?->format(date_fmt()) ?? '-' }}</td>
+        </tr>
+        <tr>
+            <td class="fieldlabel">{{ __('admin.services.quantity') }}</td>
+            <td class="fieldarea">{{ $service->qty ?? 1 }}</td>
+            <td class="fieldlabel">{{ __('admin.services.termination_date') }}</td>
+            <td class="fieldarea">{{ $service->termination_date?->format(date_fmt()) ?? '-' }}</td>
         </tr>
         <tr>
             <td class="fieldlabel">{{ __('admin.services.product') }}</td>
