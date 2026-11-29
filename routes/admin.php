@@ -374,8 +374,10 @@ Route::middleware(['admin.auth', 'admin.2fa'])->prefix('admin')->name('admin.')-
     // =============================================
     Route::middleware('admin.permission:view_reports')->group(function () {
         Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::post('reports/pdf-batch/download', [ReportController::class, 'downloadPdfBatch'])->name('reports.pdf-batch.download');
         Route::get('reports/{slug}', [ReportController::class, 'show'])->name('reports.show');
         Route::get('reports/{slug}/export', [ReportController::class, 'export'])->name('reports.export');
+        Route::get('addons/pdf-export', fn () => redirect()->route('admin.reports.show', 'pdf-batch'));
     });
 
     // =============================================

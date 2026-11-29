@@ -21,7 +21,10 @@ class DomainController extends Controller
 
     public function index(Request $request)
     {
-        $query = Domain::with('client');
+        $query = Domain::with(['client', 'order']);
+        if ($request->boolean('hide_inactive')) {
+            $query->whereHas('client', fn ($c) => $c->where('status', 'active'));
+        }
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
@@ -46,14 +49,18 @@ class DomainController extends Controller
         // page.
         $sortField = in_array($request->get('sort'), self::SORTABLE, true)
             ? $request->get('sort')
-            : 'created_at';
-        $sortDir = strtolower((string) $request->get('dir')) === 'asc' ? 'asc' : 'desc';
+            : 'domain';
+        $sortDir = strtolower((string) $request->get('dir')) === 'desc' ? 'desc' : 'asc';
         $allowedSorts = ['domain', 'expiry_date', 'registration_date', 'next_due_date', 'created_at', 'status'];
         if (! in_array($sortField, $allowedSorts)) {
-            $sortField = 'created_at';
+            $sortField = 'domain';
         }
 
         $domains = $query->orderBy($sortField, $sortDir)->paginate(25);
+
+        // How many of the listed domains belong to a closed account, so the
+        // "Hide Inactive Clients" link can say what it would hide.
+        $inactiveCount = Domain::whereHas('client', fn ($c) => $c->where('status', '!=', 'active'))->count();
 
         $active = $this->activeRegistrarKeys();
         $registrars = Domain::distinct()->pluck('registrar')->filter()
@@ -62,7 +69,7 @@ class DomainController extends Controller
             ->values();
         $statuses = ['active', 'pending', 'grace', 'redemption', 'expired', 'cancelled', 'transferred_away'];
 
-        return view('admin.domains.index', compact('domains', 'registrars', 'statuses'));
+        return view('admin.domains.index', compact('domains', 'registrars', 'statuses', 'inactiveCount'));
     }
 
     /**

@@ -28,6 +28,11 @@ abstract class AbstractReport implements ReportModuleInterface
         return null;
     }
 
+    public function periodInTitle(): bool
+    {
+        return true;
+    }
+
     public function hasCurrencyFilter(): bool
     {
         return false;

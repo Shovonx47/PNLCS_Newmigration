@@ -20,11 +20,16 @@
          tokens, with the starter colours when a token is not set. --}}
     <style id="pn-vars">:root{--pn-primary:var(--theme-primary,#1a4d80);--pn-heading:var(--theme-heading-color,#1e293b);--pn-text:var(--theme-text-color,#333333);--pn-muted:var(--theme-muted-color,#64748b);--pn-border:var(--theme-border-color,#e2e8f0);--pn-link:var(--theme-link-color,#2563eb);--pn-badge-bg:var(--theme-badge-bg,#e8f0fb);--pn-danger:var(--theme-danger,#ef4444);--pn-body-bg:var(--theme-body-bg,#f6f6f6)}</style>
     <style>
-        .sidebar.collapsed { width: 0 !important; min-height: 0; overflow: hidden; padding: 0; border: 0; }
-        .sidebar.collapsed + .contentarea { margin-left: 0 !important; border-left: none; }
+        /* Minimising is a desktop idea. On a phone the same menu is a drawer,
+           and a rule left unscoped here would win against it (same class,
+           same !important, later in the document) and hide the drawer. */
+        @media (min-width: 992px) {
+            .sidebar.collapsed { width: 0 !important; min-height: 0; overflow: hidden; padding: 0; border: 0; }
+            .sidebar.collapsed + .contentarea { margin-left: 0 !important; border-left: none; }
+        }
         .sidebar-toggle-btn { display: none; position: fixed; top: 185px; left: 0; z-index: 2000; padding: 5px 8px; background: #666; color: #fff; border: none; border-radius: 0 4px 4px 0; cursor: pointer; font-size: 11px; line-height: 1.2; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
         .sidebar.collapsed ~ .sidebar-toggle-btn { display: inline-flex; align-items: center; gap: 4px; }
-        @media (max-width: 768px) { .sidebar-toggle-btn { display: none !important; } }
+        @media (max-width: 991px) { .sidebar-toggle-btn { display: none !important; } }
         .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 14px;font-size:13px;font-weight:600;border-radius:4px;border:none;cursor:pointer;text-decoration:none;transition:all 0.15s;line-height:1.3;white-space:nowrap;vertical-align:middle}        .btn svg,.btn i{flex-shrink:0;line-height:1}        .btn-primary{background:var(--theme-primary, #1a4d80);color:#fff}.btn-primary:hover{background:var(--theme-primary-dark, #143d66);color:#fff}        .btn-default{background:#f5f5f5;color:#333;border:1px solid #ddd}.btn-default:hover{background:#e8e8e8}        .btn-success{background:#5cb85c;color:#fff}.btn-success:hover{background:#449d44}        .btn-danger{background:#d9534f;color:#fff}.btn-danger:hover{background:#c9302c}        .btn-sm{padding:5px 10px;font-size:12px}        .btn-xs{padding:3px 8px;font-size:11px}
 
         /* ── WHMCS Blend Exact Topbar & Dropdowns ── */
@@ -61,7 +66,7 @@
             border-left: 4px solid transparent;
             opacity: 0.85;
         }
-        @media (min-width: 1275px) {
+        @media (min-width: 992px) {
             .navigation .navbar-collapse > ul {
                 display: flex !important;
                 align-items: center !important;
@@ -456,6 +461,13 @@
      NAVIGATION BAR (WHMCS Blend exact structure)
      ═══════════════════════════════════════════════ --}}
 <div class="navigation clearfix">
+    {{-- Sidebar drawer button: small screens only, it opens the menu over the page --}}
+    @if(!($hideAdminSidebar ?? false))
+    <button type="button" class="sidebar-mobile-toggle" id="sidebarMobileToggle" aria-label="{{ __('admin.nav.toggle_sidebar') }}" aria-expanded="false" aria-controls="sidebar" onclick="toggleMobileSidebar()">
+        <i class="fas fa-bars" aria-hidden="true"></i>
+    </button>
+    @endif
+
     {{-- Logo (SoftCents / PNLCS white Blend wordmark, or custom uploaded logo) --}}
     <a href="{{ route('admin.dashboard') }}" class="logo" title="{{ __('admin.sidebar.dashboard') }}">
         @if(!empty($customLogo))
@@ -553,7 +565,7 @@
                             <li><a href="{{ route('admin.invoices.index', ['status' => 'cancelled']) }}">{{ '- Cancelled' }}</a></li>
                             <li><a href="{{ route('admin.invoices.index', ['status' => 'refunded']) }}">{{ '- Refunded' }}</a></li>
                             <li><a href="{{ route('admin.invoices.index', ['status' => 'collections']) }}">{{ '- Collections' }}</a></li>
-                            <li><a href="{{ route('admin.payment-notifications.index') }}">{{ '- Payment Pending' }}</a></li>
+                            <li><a href="{{ route('admin.invoices.index', ['status' => 'Payment Pending']) }}">{{ '- Payment Pending' }}</a></li>
                         </ul>
                     </li>
                     <li class="has-sub">
@@ -561,6 +573,7 @@
                         <ul class="sub-dropdown">
                             <li><a href="{{ route('admin.config.billable-items', ['status' => 'uninvoiced']) }}">{{ '- Uninvoiced Items' }}</a></li>
                             <li><a href="{{ route('admin.config.billable-items', ['status' => 'recurring']) }}">{{ '- Recurring Items' }}</a></li>
+                            <li><a href="{{ route('admin.config.billable-items') }}">{{ '- Add New' }}</a></li>
                         </ul>
                     </li>
                     <li class="has-sub">
@@ -571,11 +584,12 @@
                             <li><a href="{{ route('admin.quotes.create') }}">{{ '- Create New Quote' }}</a></li>
                         </ul>
                     </li>
-                    <li><a href="{{ route('admin.payment-notifications.index') }}">{{ 'Offline Payment Notifications' }}</a></li>
+                    <li><a href="{{ route('admin.billing.offline-cc') }}">{{ 'Offline CC Processing' }}</a></li>
+                    <li><a href="{{ route('admin.billing.disputes') }}">{{ 'Disputes' }}</a></li>
+                    <li><a href="{{ route('admin.logs.gateway') }}">{{ 'Gateway Log' }}</a></li>
                     @if($ksefActive ?? false)
                     <li><a href="{{ route('admin.ksef.index') }}">{{ __('admin.nav.ksef_status') }}</a></li>
                     @endif
-                    <li><a href="{{ route('admin.logs.gateway') }}">{{ 'Gateway Log' }}</a></li>
                 </ul>
             </li>
 
@@ -622,12 +636,12 @@
                 </a>
                 <ul class="dropdown-menu">
                     <li><a href="{{ route('admin.reports.index') }}">{{ 'Reports' }}</a></li>
-                    <li><a href="{{ route('admin.reports.index') }}">{{ 'Daily Performance' }}</a></li>
-                    <li><a href="{{ route('admin.reports.index') }}">{{ 'Income Forecast' }}</a></li>
-                    <li><a href="{{ route('admin.reports.index') }}">{{ 'Annual Income Report' }}</a></li>
-                    <li><a href="{{ route('admin.reports.index') }}">{{ 'New Customers' }}</a></li>
-                    <li><a href="{{ route('admin.reports.index') }}">{{ 'Ticket Feedback Scores' }}</a></li>
-                    <li><a href="{{ url('/admin/addons/pdf-export') }}">{{ 'Batch Invoice PDF Export' }}</a></li>
+                    <li><a href="{{ route('admin.reports.show', 'daily-performance') }}">{{ 'Daily Performance' }}</a></li>
+                    <li><a href="{{ route('admin.reports.show', 'income-forecast') }}">{{ 'Income Forecast' }}</a></li>
+                    <li><a href="{{ route('admin.reports.show', 'annual-income-report') }}">{{ 'Annual Income Report' }}</a></li>
+                    <li><a href="{{ route('admin.reports.show', 'new-customers') }}">{{ 'New Customers' }}</a></li>
+                    <li><a href="{{ route('admin.reports.show', 'ticket-feedback-scores') }}">{{ 'Ticket Feedback Scores' }}</a></li>
+                    <li><a href="{{ route('admin.reports.show', 'pdf-batch') }}">{{ 'Batch Invoice PDF Export' }}</a></li>
                     <li><a href="{{ route('admin.reports.index') }}">{{ 'More...' }}</a></li>
                 </ul>
             </li>
@@ -953,6 +967,8 @@
         || $segment === 'ssl-orders'
         || $segment === 'affiliates'
     )
+        {{-- The customer list opens under Products/Services, as it does in WHMCS. --}}
+        @if($routeName !== 'admin.clients.billing')
         <div class="sidebar-header"><i class="fas fa-user"></i> {{ 'Clients' }}</div>
         <ul class="menu">
             <li><a href="{{ route('admin.clients.index') }}" @if($routeName === 'admin.clients.index') class="active" @endif>{{ 'View/Search Clients' }}</a></li>
@@ -960,6 +976,7 @@
             <li><a href="{{ route('admin.clients.create') }}" @if($routeName === 'admin.clients.create') class="active" @endif>{{ 'Add New Client' }}</a></li>
             <li><a href="{{ route('admin.bulk.mass-email') }}">{{ 'Mass Mail Tool' }}</a></li>
         </ul>
+        @endif
 
         <div class="sidebar-header"><i class="fas fa-cube"></i> {{ 'Products/Services' }}</div>
         <ul class="menu">
@@ -979,6 +996,7 @@
             <li><a href="{{ route('admin.affiliates.index') }}" @if(str_starts_with($routeName, 'admin.affiliates.')) class="active" @endif>{{ 'Manage Affiliates' }}</a></li>
         </ul>
 
+        @unless(in_array($routeName, ['admin.clients.billing', 'admin.domains.index'], true))
         <div class="sidebar-header"><i class="fas fa-cubes"></i> {{ 'Utilities & Quick Links' }}</div>
         <ul class="menu">
             <li><a href="{{ route('admin.whois.index') }}">{{ 'WHOIS Lookup' }}</a></li>
@@ -989,6 +1007,7 @@
             <li><a href="{{ route('admin.calendar') }}">{{ 'Calendar' }}</a></li>
             <li><a href="{{ route('admin.config.todo') }}">{{ 'To-Do List' }}</a></li>
         </ul>
+        @endunless
 
     {{-- ── Orders Sidebar ── --}}
     @elseif($segment === 'orders')
@@ -1010,6 +1029,7 @@
             <li><a href="{{ route('admin.logs.gateway') }}" @if($routeName === 'admin.logs.gateway') class="active" @endif>{{ 'Gateway Log' }}</a></li>
             <li><a href="{{ route('admin.billing.offline-cc') }}" @if($routeName === 'admin.billing.offline-cc') class="active" @endif>{{ 'Offline CC Processing' }}</a></li>
             <li><a href="{{ route('admin.billing.disputes') }}" @if($routeName === 'admin.billing.disputes') class="active" @endif>{{ 'Disputes' }}</a></li>
+            <li><a href="{{ route('admin.payment-notifications.index') }}" @if($routeName === 'admin.payment-notifications.index') class="active" @endif>{{ 'Offline Payment Notifications' }}</a></li>
         </ul>
 
         <div class="sidebar-header"><i class="fas fa-file-invoice"></i> {{ 'Invoices' }}</div>
@@ -1100,9 +1120,20 @@
 
     {{-- ── Reports Sidebar ── --}}
     @elseif($segment === 'reports')
+        @php
+            $reportList = app(\App\Services\ReportManager::class)->list()->sortBy(fn ($reportItem) => $reportItem->getTitle());
+            $activeReport = $routeName === 'admin.reports.show'
+                ? (string) request()->route('slug')
+                : (string) request('report', 'daily-performance');
+        @endphp
         <div class="sidebar-header"><i class="fas fa-chart-bar"></i> {{ __('admin.nav.reports') }}</div>
         <ul class="menu">
-            <li><a href="{{ route('admin.reports.index') }}" class="active">{{ __('admin.sidebar.reports_overview') }}</a></li>
+            @foreach($reportList as $reportItem)
+            <li><a href="{{ route('admin.reports.show', $reportItem->getSlug()) }}"
+                   @if($activeReport === $reportItem->getSlug()) class="active" @endif
+                   title="{{ report_text($reportItem->getDescription()) }}"
+                   data-category="{{ report_text($reportItem->getCategory()) }}">{{ report_text($reportItem->getTitle()) }}</a></li>
+            @endforeach
         </ul>
 
     {{-- ── Logs Sidebar (Exact WHMCS Blend Current Time + Logs structure) ── --}}
@@ -1290,6 +1321,8 @@
 </div>
 @endif
 
+<div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleMobileSidebar(false)" style="display:none;"></div>
+
 {{-- ═══════════════════════════════════════════════
      CONTENT AREA
      ═══════════════════════════════════════════════ --}}
@@ -1380,9 +1413,37 @@
 function toggleSidebar() {
     var sidebar = document.getElementById("sidebar");
     if (!sidebar) return;
+    // On a phone the same bar closes the drawer instead of minimising a column.
+    if (window.matchMedia("(max-width: 991px)").matches) {
+        toggleMobileSidebar(false);
+        return;
+    }
     sidebar.classList.toggle("collapsed");
     localStorage.setItem("pnlcs_sidebar_collapsed", sidebar.classList.contains("collapsed") ? "1" : "0");
 }
+function toggleMobileSidebar(force) {
+    var sidebar = document.getElementById("sidebar");
+    if (!sidebar) return;
+    var open = typeof force === "boolean" ? force : !sidebar.classList.contains("mobile-open");
+    sidebar.classList.toggle("mobile-open", open);
+    document.body.classList.toggle("sidebar-open", open);
+    var backdrop = document.getElementById("sidebarBackdrop");
+    if (backdrop) backdrop.style.display = open ? "block" : "none";
+    var button = document.getElementById("sidebarMobileToggle");
+    if (button) button.setAttribute("aria-expanded", open ? "true" : "false");
+}
+// A drawer is a temporary panel: it closes on a tap outside, on Escape, on
+// following a link, and when the window grows back to the desktop layout.
+document.addEventListener("click", function (event) {
+    if (!window.matchMedia("(max-width: 991px)").matches) return;
+    if (event.target.closest("#sidebar a")) toggleMobileSidebar(false);
+});
+document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") toggleMobileSidebar(false);
+});
+window.addEventListener("resize", function () {
+    if (!window.matchMedia("(max-width: 991px)").matches) toggleMobileSidebar(false);
+});
 function whmcsSyncSidebarSearch(sel) {
     var form = document.getElementById("whmcsSidebarSearchForm");
     var fieldSel = document.getElementById("whmcsSidebarSearchField");

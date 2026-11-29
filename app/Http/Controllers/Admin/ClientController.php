@@ -24,6 +24,7 @@ use App\Enums\ServiceStatus;
 use App\Services\Module\ModuleRegistry;
 use App\Services\ProvisioningService;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -133,7 +134,7 @@ class ClientController extends Controller
      */
     public function billingIdentity(Request $request)
     {
-        $query = Client::query();
+        $query = Client::query()->with('users');
 
         if ($request->filled('search')) {
             $query->search($request->search);
@@ -146,8 +147,18 @@ class ClientController extends Controller
         $missing = $clients->mapWithKeys(fn (Client $c) => [$c->id => $c->missingBillingIdentity()]);
 
         if ($request->boolean('only_missing')) {
-            $clients = $clients->filter(fn (Client $c) => $missing[$c->id] !== []);
+            $clients = $clients->filter(fn (Client $c) => $missing[$c->id] !== [])->values();
         }
+
+        // Read fifty at a time: the customer list is a page, not a report.
+        $page = max(1, (int) $request->input('page', 1));
+        $clients = new LengthAwarePaginator(
+            $clients->forPage($page, 50)->values(),
+            $clients->count(),
+            50,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
 
         return view('admin.clients.billing-identity', [
             'clients' => $clients,

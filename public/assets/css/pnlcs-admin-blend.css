@@ -857,3 +857,559 @@ ul.whmcs-pagination > li.disabled > span {
 
 
 
+
+/* ── WHMCS "Manage Users" customer list ── */
+.whmcs-users-search {
+    margin: 0 0 12px;
+}
+.whmcs-users-search-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+.whmcs-users-ok {
+    color: #5cb85c;
+    font-size: 21px;
+    line-height: 1;
+    flex: 0 0 auto;
+}
+.whmcs-users-search-form input[type="text"] {
+    flex: 1 1 auto;
+    height: 34px;
+    padding: 6px 10px;
+    font-size: 13px;
+    color: #333;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.075);
+    outline: none;
+}
+.whmcs-users-search-form input[type="text"]:focus {
+    border-color: #1A4D80;
+}
+.whmcs-users-search-form .btn {
+    flex: 0 0 auto;
+    min-width: 130px;
+    height: 34px;
+}
+.whmcs-users-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: #555;
+}
+.whmcs-users-jump {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 12px;
+    color: #555;
+}
+.whmcs-users-jump select {
+    height: 26px;
+    padding: 2px 4px;
+    font-size: 12px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    background: #fff;
+}
+table.whmcs-users-table {
+    background: #fff;
+}
+table.whmcs-users-table th,
+table.whmcs-users-table td {
+    height: 31px;
+    vertical-align: middle;
+}
+table.whmcs-users-table td {
+    padding: 4px 10px;
+    font-size: 13px;
+    color: #333;
+}
+.whmcs-users-2fa i {
+    color: #333;
+    font-size: 12px;
+    margin-right: 7px;
+}
+.whmcs-users-actions {
+    text-align: left;
+}
+.whmcs-users-empty {
+    padding: 20px !important;
+    text-align: center;
+    color: #888;
+}
+.whmcs-manage-user {
+    position: relative;
+    display: inline-flex;
+}
+.whmcs-manage-user-btn {
+    display: inline-block;
+    padding: 4px 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #333;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 3px 0 0 3px;
+    text-decoration: none;
+}
+.whmcs-manage-user-btn:hover,
+.whmcs-manage-user-btn:focus {
+    color: #333;
+    background: #f5f5f5;
+    text-decoration: none;
+}
+.whmcs-manage-user-caret {
+    padding: 4px 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #333;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-left: 0;
+    border-radius: 0 3px 3px 0;
+    cursor: pointer;
+}
+.whmcs-manage-user-caret:hover {
+    background: #f5f5f5;
+}
+.whmcs-manage-user.open .whmcs-manage-user-caret {
+    background: #e6e6e6;
+}
+.whmcs-manage-user-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 1000;
+    min-width: 205px;
+    margin: 2px 0 0;
+    padding: 5px 0;
+    list-style: none;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 4px;
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.175);
+}
+.whmcs-manage-user.open .whmcs-manage-user-menu {
+    display: block;
+}
+.whmcs-manage-user-menu li {
+    margin: 0;
+    padding: 0;
+}
+.whmcs-manage-user-menu li a {
+    display: block;
+    padding: 4px 14px;
+    font-size: 12px;
+    color: #333;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.whmcs-manage-user-menu li a:hover {
+    color: #262626;
+    background: #f5f5f5;
+    text-decoration: none;
+}
+
+/* ── WHMCS "Domain Registrations" list ── */
+.whmcs-filter-toggle {
+    display: inline-block;
+    padding: 5px 10px;
+    margin: 0 0 10px;
+    font-size: 12px;
+    color: #333;
+    background: #f5f5f5;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    cursor: pointer;
+}
+.whmcs-filter-toggle:hover {
+    background: #e8e8e8;
+}
+.whmcs-filter-panel {
+    padding: 10px 12px 4px;
+    margin: 0 0 12px;
+    background: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+}
+.whmcs-domains-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: #555;
+}
+.whmcs-domains-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #555;
+}
+.whmcs-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: #555;
+    cursor: pointer;
+}
+.whmcs-switch input {
+    width: 12px;
+    height: 12px;
+    margin: 0;
+    accent-color: #5cb85c;
+}
+.whmcs-domains-jump {
+    display: inline-flex;
+    margin: 0;
+}
+.whmcs-domains-controls select {
+    height: 26px;
+    padding: 2px 4px;
+    font-size: 12px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    background: #fff;
+}
+.whmcs-domains-inactive {
+    color: #337ab7;
+    text-decoration: none;
+}
+.whmcs-domains-inactive:hover {
+    text-decoration: underline;
+}
+.whmcs-domains-inactive.active {
+    font-weight: 700;
+    color: #1A4D80;
+}
+table.whmcs-domains-table th,
+table.whmcs-domains-table td {
+    height: 31px;
+    vertical-align: middle;
+}
+table.whmcs-domains-table td {
+    padding: 4px 9px;
+    font-size: 13px;
+    color: #333;
+}
+table.whmcs-domains-table th {
+    font-size: 12px;
+    padding: 5px 9px;
+}
+table.whmcs-domains-table th a {
+    color: #fff;
+    text-decoration: none;
+}
+table.whmcs-domains-table .whmcs-check {
+    width: 30px;
+    text-align: center;
+    padding: 4px 4px;
+}
+table.whmcs-domains-table .whmcs-check input {
+    margin: 0;
+}
+.whmcs-domain-status {
+    display: inline-block;
+    padding: 2px 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: #fff;
+    border-radius: 3px;
+}
+.whmcs-domain-status.active {
+    background: #5cb85c;
+}
+.whmcs-domain-status.expired {
+    background: #337ab7;
+}
+.whmcs-domain-status.cancelled {
+    background: #a6a6a6;
+}
+.whmcs-domain-status.pending,
+.whmcs-domain-status.warning {
+    background: #f0ad4e;
+}
+.whmcs-dom-actions {
+    text-align: center;
+}
+.whmcs-dom-expand {
+    padding: 0 6px;
+    font-size: 13px;
+    line-height: 1;
+    color: #333;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+.whmcs-dom-expand:hover {
+    color: #1A4D80;
+}
+tr.whmcs-domain-details > td {
+    padding: 9px 10px 11px;
+    background: #f9f9f9;
+    border-top: 1px solid #e5e5e5;
+    font-size: 12.5px;
+    color: #333;
+}
+.whmcs-domain-details-grid {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    line-height: 1.7;
+}
+.whmcs-dd-col {
+    flex: 1 1 0;
+}
+.whmcs-dd-col:last-child {
+    flex: 0 0 26%;
+    text-align: left;
+}
+.whmcs-domains-bulk {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0;
+    font-size: 12px;
+    color: #555;
+}
+.whmcs-domains-bulk .btn {
+    height: 28px;
+}
+.whmcs-domains-empty {
+    padding: 20px !important;
+    text-align: center;
+    color: #888;
+}
+
+/* One line per record, as in WHMCS: wrapped names made the rows uneven. */
+table.whmcs-domains-table > tbody > tr:not(.whmcs-domain-details) > td {
+    white-space: nowrap;
+}
+
+/* ── WHMCS report page ── */
+.whmcs-report-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    margin: 4px 0 20px;
+}
+.whmcs-report-title {
+    margin: 0 0 8px;
+    font-size: 19px;
+    font-weight: 400;
+    color: #333;
+}
+.whmcs-report-desc {
+    margin: 0;
+    font-size: 13px;
+    color: #333;
+}
+.whmcs-report-tools {
+    position: relative;
+    flex: 0 0 auto;
+}
+.whmcs-tools-toggle {
+    font-size: 12px;
+}
+.whmcs-tools-menu {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    z-index: 1000;
+    min-width: 235px;
+    margin-top: 4px;
+    padding: 10px;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 4px;
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.175);
+    text-align: left;
+}
+.whmcs-tools-form {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: #555;
+}
+.whmcs-tools-form input,
+.whmcs-tools-form select {
+    padding: 3px 6px;
+    font-size: 12px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    background: #fff;
+}
+.whmcs-tools-link {
+    display: block;
+    padding: 6px 2px 0;
+    font-size: 12px;
+    color: #337ab7;
+    border-top: 1px solid #eee;
+    text-decoration: none;
+}
+.whmcs-tools-link:hover {
+    text-decoration: underline;
+}
+.whmcs-report-chart {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin: 8px 0 28px;
+}
+.whmcs-chart-svg {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 1000px;
+    height: auto;
+}
+.whmcs-chart-grid {
+    stroke: #e6e6e6;
+    stroke-width: 1;
+}
+.whmcs-chart-axis {
+    fill: #555;
+    font-size: 10px;
+}
+.whmcs-chart-legend {
+    flex: 0 0 150px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+    color: #333;
+}
+.whmcs-chart-legend li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    line-height: 1.35;
+}
+.whmcs-chart-swatch {
+    flex: 0 0 26px;
+    height: 4px;
+    border-radius: 2px;
+    display: inline-block;
+}
+table.whmcs-report-table {
+    border-collapse: collapse;
+    background: #fff;
+    margin: 0 0 4px;
+}
+table.whmcs-report-table th {
+    padding: 9px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #333;
+    text-align: center;
+    background: #f2f2f2;
+    border-top: 1px solid #ddd;
+    border-bottom: 1px solid #ddd;
+}
+table.whmcs-report-table td {
+    padding: 7px 10px;
+    font-size: 13px;
+    color: #333;
+    text-align: center;
+    border-bottom: 1px solid #e8e8e8;
+}
+.whmcs-report-empty {
+    padding: 40px;
+    text-align: center;
+    color: #888;
+}
+.whmcs-report-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin: 20px 0 0;
+    font-size: 12px;
+    color: #555;
+}
+.whmcs-report-footer a {
+    color: #337ab7;
+    text-decoration: none;
+}
+.whmcs-report-footer a:hover {
+    text-decoration: underline;
+}
+.whmcs-report-generated {
+    color: #777;
+}
+
+/* ── Small screens: page components ── */
+.whmcs-table-scroll {
+    width: 100%;
+}
+@media (max-width: 991px) {
+    .whmcs-table-scroll > table {
+        min-width: 720px;
+    }
+}
+@media (max-width: 767px) {
+    .whmcs-report-head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+    .whmcs-report-title {
+        font-size: 17px;
+    }
+    .whmcs-report-tools {
+        align-self: flex-end;
+    }
+    .whmcs-report-chart {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+    .whmcs-chart-legend {
+        flex: 1 1 auto;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+    }
+    .whmcs-chart-legend li {
+        margin: 0;
+    }
+    .whmcs-domains-meta,
+    .whmcs-users-meta {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+    .whmcs-domains-controls {
+        flex-wrap: wrap;
+        row-gap: 6px;
+    }
+    .whmcs-users-search-form {
+        flex-wrap: wrap;
+    }
+    .whmcs-users-search-form .btn {
+        min-width: 110px;
+    }
+    .whmcs-report-footer {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+}

@@ -147,11 +147,13 @@
         gap: 14px;
         align-items: start;
     }
+    /* minmax(0, 1fr): a plain 1fr keeps the column at its content's width, and
+       a wide widget then pushed the page into a sideways scroll on phones. */
     @media (max-width: 1100px) {
-        .whmcs-main-grid { grid-template-columns: 1fr; }
+        .whmcs-main-grid { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 767px) {
-        .whmcs-sub-grid { grid-template-columns: 1fr; }
+        .whmcs-sub-grid { grid-template-columns: minmax(0, 1fr); }
     }
 
     /* WHMCS Widget Panel Chrome */

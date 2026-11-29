@@ -1,101 +1,110 @@
 @extends('admin.layouts.app')
-@section('title', __('admin.clients.billing_identity'))
+@section('title', 'Manage Users')
 @section('content')
-<h1>{{ __('admin.clients.billing_identity') }}</h1>
+@php
+    $firstRecord = $clients->firstItem() ?? 0;
+    $lastRecord = $clients->lastItem() ?? 0;
+@endphp
 
-@if($missingCount > 0)
-<div class="infobox">
-    {{ __('admin.clients.billing_missing_count', ['count' => $missingCount]) }}
+<div class="whmcs-users-search">
+    <form method="GET" action="{{ route('admin.clients.billing') }}" class="whmcs-users-search-form">
+        <span class="whmcs-users-ok" aria-hidden="true"><i class="fas fa-check-circle"></i></span>
+        <input type="text" name="search" value="{{ request('search') }}" autocomplete="off" aria-label="{{ __('common.actions.search') }}">
+        <button type="submit" class="btn btn-primary">{{ __('common.actions.search') }}</button>
+    </form>
 </div>
-@endif
 
-<ul class="nav nav-tabs admin-tabs" role="tablist">
-    <li class="active">
-        <a href="#tab-billing-filter" onclick="var p=document.getElementById('tab-billing-filter');p.style.display=p.style.display==='none'?'block':'none';return false;">
-            {{ __('common.actions.search') }}/{{ __('common.actions.filter') }}
-        </a>
-    </li>
-</ul>
-<div class="tab-content admin-tabs">
-    <div class="tab-pane active" id="tab-billing-filter">
-        <form method="GET" action="{{ route('admin.clients.billing') }}">
-            <table class="form" width="100%" border="0" cellspacing="2" cellpadding="3">
-                <tr>
-                    <td width="15%" class="fieldlabel">{{ __('common.actions.search') }}</td>
-                    <td class="fieldarea">
-                        <input type="text" name="search" value="{{ request('search') }}" class="form-control input-300">
-                    </td>
-                    <td width="15%" class="fieldlabel">{{ __('admin.clients.billing_missing_column') }}</td>
-                    <td class="fieldarea">
-                        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;font-weight:400;">
-                            <input type="checkbox" name="only_missing" value="1" {{ request()->boolean('only_missing') ? 'checked' : '' }}>
-                            {{ __('admin.clients.billing_only_missing') }}
-                        </label>
-                    </td>
-                </tr>
-            </table>
-            <div class="btn-container">
-                <button type="submit" class="btn btn-default">{{ __('common.actions.search') }}</button>
-            </div>
-        </form>
+<div class="whmcs-users-meta">
+    <div class="whmcs-users-found">
+        {{ $clients->total() }} {{ 'Records Found' }}, {{ 'Showing' }} {{ $firstRecord }} {{ 'to' }} {{ $lastRecord }}
     </div>
+    @if($clients->lastPage() > 1)
+    <form method="GET" action="{{ route('admin.clients.billing') }}" class="whmcs-users-jump">
+        @if(request('search'))
+            <input type="hidden" name="search" value="{{ request('search') }}">
+        @endif
+        @if(request()->boolean('only_missing'))
+            <input type="hidden" name="only_missing" value="1">
+        @endif
+        <label for="whmcsUsersJump">{{ 'Jump to Page:' }}</label>
+        <select name="page" id="whmcsUsersJump" onchange="this.form.submit()">
+            @for($pageNumber = 1; $pageNumber <= $clients->lastPage(); $pageNumber++)
+                <option value="{{ $pageNumber }}" @selected($clients->currentPage() === $pageNumber)>{{ $pageNumber }}</option>
+            @endfor
+        </select>
+    </form>
+    @endif
 </div>
 
-<div class="context-btn-container whmcs-record-bar" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:10px 0;">
-    <div style="font-size:12px;color:#555;">
-        <strong>{{ method_exists($clients, 'total') ? $clients->total() : count($clients) }}</strong> {{ __('admin.clients.title') }}
-    </div>
-    <div style="display:flex;gap:6px;align-items:center;">
-        <a href="{{ route('admin.clients.billing.csv', request()->only('search', 'only_missing')) }}" class="btn btn-default btn-sm">{{ __('common.actions.export_csv') }}</a>
-        <a href="{{ route('admin.clients.index') }}" class="btn btn-default btn-sm">{{ __('admin.clients.title') }}</a>
-    </div>
+<div class="whmcs-table-scroll">
+<table class="datatable whmcs-users-table" width="100%" border="0" cellspacing="1" cellpadding="3">
+    <thead>
+        <tr>
+            <th style="width:70px;">{{ 'ID' }}</th>
+            <th>{{ 'First Name' }}</th>
+            <th>{{ 'Last Name' }}</th>
+            <th>{{ 'Email Address' }}</th>
+            <th style="width:130px;">{{ 'Two Factor' }}</th>
+            <th style="width:165px;">{{ 'Last Login Time' }}</th>
+            <th style="width:145px;">{{ 'Actions' }}</th>
+        </tr>
+    </thead>
+    <tbody>
+    @forelse($clients as $client)
+        @php
+            $owner = $client->users->first(fn ($user) => (int) $user->pivot->owner === 1) ?: $client->users->first();
+            $twoFactor = ($owner && $owner->second_factor_type) ? 'Enabled' : 'Disabled';
+        @endphp
+        <tr>
+            <td>{{ $client->id }}</td>
+            <td>{{ $client->first_name }}</td>
+            <td>{{ $client->last_name }}</td>
+            <td>{{ $client->email }}</td>
+            <td class="whmcs-users-2fa"><i class="fas fa-lock" aria-hidden="true"></i>{{ $twoFactor }}</td>
+            <td>{{ $owner && $owner->last_login ? $owner->last_login->format('d/m/Y H:i') : 'Never' }}</td>
+            <td class="whmcs-users-actions">
+                <div class="whmcs-manage-user">
+                    <a href="{{ route('admin.clients.show', $client) }}" class="whmcs-manage-user-btn">{{ 'Manage User' }}</a>
+                    <button type="button" class="whmcs-manage-user-caret" aria-haspopup="true" aria-expanded="false" aria-label="{{ 'Manage User' }}">
+                        <i class="fas fa-caret-down" aria-hidden="true"></i>
+                    </button>
+                    <ul class="whmcs-manage-user-menu">
+                        <li><a href="{{ route('admin.clients.show', $client) }}">{{ 'Send Password Reset Email' }}</a></li>
+                        <li><a href="{{ route('admin.clients.show', $client) }}">{{ 'Change Password' }}</a></li>
+                    </ul>
+                </div>
+            </td>
+        </tr>
+    @empty
+        <tr>
+            <td colspan="7" class="whmcs-users-empty">{{ __('common.empty.no_records') }}</td>
+        </tr>
+    @endforelse
+    </tbody>
+</table>
 </div>
 
-<div class="tablebg">
-    <table class="datatable" width="100%" border="0" cellspacing="1" cellpadding="3">
-        <thead>
-            <tr>
-                <th>{{ __('admin.clients.name') }}</th>
-                <th>{{ __('admin.clients.billing_type') }}</th>
-                <th>{{ __('client.form.company_title') }}</th>
-                <th>{{ __('admin.clients.billing_tax_office') }}</th>
-                <th>{{ __('common.form.tax_id') }}</th>
-                <th>{{ __('admin.clients.billing_national_id') }}</th>
-                <th>{{ __('common.form.address') }}</th>
-                <th>{{ __('common.form.phone') }}</th>
-                <th>{{ __('admin.clients.billing_missing_column') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-        @forelse($clients as $client)
-            @php $gaps = $missing[$client->id] ?? []; @endphp
-            <tr>
-                <td>
-                    <a href="{{ route('admin.clients.show', $client) }}" style="font-weight:600;">{{ $client->display_name }}</a>
-                    <div style="color:#888;font-size:11px;">{{ $client->email }}</div>
-                </td>
-                <td>{{ $client->client_type ? __('admin.clients.billing_type_'.($client->client_type === 'company' ? 'company' : 'individual')) : '—' }}</td>
-                <td>{{ $client->client_type === 'company' ? ($client->company_name ?: '—') : '—' }}</td>
-                <td>{{ $client->client_type === 'company' ? ($client->tax_office ?: '—') : '—' }}</td>
-                <td style="font-family:monospace;">{{ $client->client_type === 'company' ? ($client->tax_id ?: '—') : '—' }}</td>
-                <td style="font-family:monospace;">{{ $client->client_type === 'individual' ? ($client->national_id ?: '—') : '—' }}</td>
-                <td>{{ $client->address1 ?: '—' }}@if($client->city)<div style="color:#888;font-size:11px;">{{ $client->city }} / {{ $client->country }}</div>@endif</td>
-                <td>{{ $client->full_phone ?: '—' }}</td>
-                <td>
-                    @if($gaps)
-                        <span style="color:#a94442;font-size:12px;">{{ implode(', ', \App\Support\BillingIdentity::labels($gaps)) }}</span>
-                    @else
-                        <span style="color:#3c763d;font-size:12px;">{{ '✓' }}</span>
-                    @endif
-                </td>
-            </tr>
-        @empty
-            <tr><td colspan="9" style="padding:20px;text-align:center;color:#888;">{{ __('common.empty.no_records') }}</td></tr>
-        @endforelse
-        </tbody>
-    </table>
-</div>
-@if(method_exists($clients, 'links'))
-<div style="margin-top:10px;">{{ $clients->withQueryString()->links() }}</div>
-@endif
+<script>
+    document.querySelectorAll('.whmcs-manage-user-caret').forEach(function (caret) {
+        caret.addEventListener('click', function (event) {
+            event.stopPropagation();
+            var wrap = caret.closest('.whmcs-manage-user');
+            var open = wrap.classList.contains('open');
+            document.querySelectorAll('.whmcs-manage-user.open').forEach(function (other) {
+                other.classList.remove('open');
+                other.querySelector('.whmcs-manage-user-caret').setAttribute('aria-expanded', 'false');
+            });
+            if (!open) {
+                wrap.classList.add('open');
+                caret.setAttribute('aria-expanded', 'true');
+            }
+        });
+    });
+    document.addEventListener('click', function () {
+        document.querySelectorAll('.whmcs-manage-user.open').forEach(function (wrap) {
+            wrap.classList.remove('open');
+            wrap.querySelector('.whmcs-manage-user-caret').setAttribute('aria-expanded', 'false');
+        });
+    });
+</script>
 @endsection
